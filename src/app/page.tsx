@@ -1,3 +1,4 @@
+import Link from "next/link";
 import AssistantChat from "@/components/AssistantChat";
 
 export default function Home() {
@@ -8,6 +9,41 @@ export default function Home() {
       <p className="mt-3 text-lg text-gray-600">
         A simpler way for families to book appointments with teachers.
       </p>
+
+      <section className="mt-10 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-semibold">Try the demo</h2>
+        <p className="mt-1 text-sm text-gray-600">
+          A made-up school with made-up families. The school uploads one spreadsheet, each parent gets a
+          personal link, ticks the teachers they want to see and says when they can come, and every
+          meeting is booked in one go, with rooms.
+        </p>
+        <ul className="mt-4 space-y-2 text-sm">
+          <li>
+            <Link href="/book/demo-emma" className="font-medium text-teal-700 underline">
+              A parent&apos;s booking page
+            </Link>
+            <span className="text-gray-600"> · Emma, whose daughter Lily is in Year 9 (Lily&apos;s dad has his own link)</span>
+          </li>
+          <li>
+            <Link href="/book/demo-ana" className="font-medium text-teal-700 underline">
+              A parent with two children
+            </Link>
+            <span className="text-gray-600"> · Ana, with Oliver in Year 7 and Mia in Year 10</span>
+          </li>
+          <li>
+            <Link href="/teacher/demo-hart" className="font-medium text-teal-700 underline">
+              A teacher&apos;s list
+            </Link>
+            <span className="text-gray-600"> · who is coming to see Mr Hart, and when</span>
+          </li>
+          <li>
+            <Link href="/office" className="font-medium text-teal-700 underline">
+              The school office
+            </Link>
+            <span className="text-gray-600"> · upload the spreadsheet, set the evening, see every link</span>
+          </li>
+        </ul>
+      </section>
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Ask the assistant</h2>

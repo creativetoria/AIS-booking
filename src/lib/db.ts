@@ -10,7 +10,7 @@ import knex, { type Knex } from "knex";
  * - Locally (none of those set): a SQLite file in ./data/, so nothing needs
  *   installing to try the app.
  *
- * No tables yet - the data model will follow from Zoe's design.
+ * The tables are created on first use by ensureSchema() below.
  */
 
 export type DbEngine = "mysql" | "sqlite";
@@ -69,4 +69,79 @@ export async function checkDatabase(): Promise<{ ok: boolean; engine: DbEngine; 
     console.error("Database check failed:", err);
     return { ok: false, engine, error: "Could not connect to the database" };
   }
+}
+
+/**
+ * Creates any missing tables. Safe to run on every start.
+ * Times are stored as "HH:MM" and dates as "YYYY-MM-DD" in the school's own
+ * local time, so there are no time zone conversions.
+ */
+export async function ensureSchema(k: Knex) {
+  const create = async (name: string, build: (t: Knex.CreateTableBuilder) => void) => {
+    if (!(await k.schema.hasTable(name))) await k.schema.createTable(name, build);
+  };
+
+  // A parent-teacher day. year_groups: comma-separated list, empty = whole school.
+  await create("events", (t) => {
+    t.increments("id");
+    t.string("name").notNullable();
+    t.string("date", 10).notNullable();
+    t.string("start_time", 5).notNullable();
+    t.string("end_time", 5).notNullable();
+    t.integer("meeting_minutes").notNullable();
+    t.integer("changeover_minutes").notNullable();
+    t.string("year_groups").nullable();
+  });
+
+  await create("teachers", (t) => {
+    t.increments("id");
+    t.string("name").notNullable();
+    t.string("room").nullable();
+    t.string("token", 64).notNullable().unique();
+  });
+
+  await create("parents", (t) => {
+    t.increments("id");
+    t.string("name").nullable();
+    t.string("email").notNullable().unique();
+    t.string("token", 64).notNullable().unique();
+  });
+
+  await create("students", (t) => {
+    t.increments("id");
+    t.string("first_name").notNullable();
+    t.string("last_name").notNullable();
+    t.string("class_name").notNullable();
+    t.string("year_group").nullable();
+  });
+
+  // A pupil can have more than one parent (for example two households).
+  await create("student_parents", (t) => {
+    t.integer("student_id").unsigned().notNullable();
+    t.integer("parent_id").unsigned().notNullable();
+    t.primary(["student_id", "parent_id"]);
+  });
+
+  // Which teacher takes the pupil for which subject.
+  await create("student_teachers", (t) => {
+    t.increments("id");
+    t.integer("student_id").unsigned().notNullable();
+    t.integer("teacher_id").unsigned().notNullable();
+    t.string("subject").notNullable();
+  });
+
+  // The unique keys are what make double bookings impossible.
+  await create("appointments", (t) => {
+    t.increments("id");
+    t.integer("event_id").unsigned().notNullable();
+    t.integer("student_id").unsigned().notNullable();
+    t.integer("teacher_id").unsigned().notNullable();
+    t.integer("parent_id").unsigned().notNullable();
+    t.string("start_time", 5).notNullable();
+    t.string("end_time", 5).notNullable();
+    t.timestamp("created_at").defaultTo(k.fn.now());
+    t.unique(["event_id", "teacher_id", "start_time"]); // a teacher is in one meeting at a time
+    t.unique(["event_id", "parent_id", "start_time"]); // a parent is in one place at a time
+    t.unique(["event_id", "student_id", "teacher_id"]); // one meeting per pupil per teacher
+  });
 }

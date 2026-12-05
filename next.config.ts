@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // `require` instead of bundling them.
   serverExternalPackages: ["knex", "mysql2", "better-sqlite3"],
   experimental: {
+    // Spreadsheet uploads go through a Server Action; allow up to 4 MB.
+    serverActions: { bodySizeLimit: "4mb" },
     // Hostinger's build servers block local network connections, which
     // Turbopack's default child processes need (the Tailwind step failed).
     turbopackPluginRuntimeStrategy: "workerThreads",

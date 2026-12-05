@@ -2,15 +2,29 @@
 
 A simpler way for families at Altea International School (La Nucía) to book appointments with teachers. An early, parent-led prototype, not an official school service.
 
-**Status:** foundations only. The booking screens and rules wait for Zoe's design. See [docs/meeting-with-zoe.md](docs/meeting-with-zoe.md).
+**Status:** first working version of Zoe's design, filled with a made-up school. No real pupils, parents or teachers yet. See [docs/meeting-with-zoe.md](docs/meeting-with-zoe.md).
+
+## How it works
+
+1. **The school uploads one spreadsheet** (CSV) at `/office`: one row per pupil per subject, giving the pupil, their class, up to two parents' emails, the subject, the teacher and the teacher's room. The template is at `/office/template.csv`.
+2. **Every parent gets a personal link** (`/book/<code>`). There is nothing to log in to or type: the page already knows their children and those children's teachers. Parents in two households each get their own link and can see what the other has booked.
+3. **The parent ticks the teachers** they want to see and says when they can arrive and when they must leave.
+4. **Everything is booked in one go.** The planner finds a time with each teacher, never two at once, as close together as possible, and shows each room. Anything that can't fit is listed so the parent can widen their time. Nothing is saved until they press "Book".
+5. **Each teacher has a link** (`/teacher/<code>`) listing who is coming and when.
+
+Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent with two children](https://aisbooking.montgomedia.es/book/demo-ana), [a teacher](https://aisbooking.montgomedia.es/teacher/demo-hart), [the school office](https://aisbooking.montgomedia.es/office).
+
+**Not built yet:** emailing the links, a password for the office page (until then it holds made-up data only), back-to-back "double" slots for siblings with the same teacher, and more than one evening at a time. While the database is SQLite on the server, the demo resets to its starting state on every deploy.
 
 ## What's here
 
 | Piece | Where | Notes |
 |---|---|---|
-| Web app (Next.js 16, React, Tailwind) | `src/app/` | One page for now |
-| AI assistant (Claude) | `src/lib/ai.ts`, `src/app/api/chat/route.ts` | Chat only. It replies in the parent's language. No booking tools yet |
-| Database connection | `src/lib/db.ts` | MySQL on Hostinger, a SQLite file locally. No tables yet |
+| Web app (Next.js 16, React, Tailwind) | `src/app/` | Home, `/office`, `/book/[token]`, `/teacher/[token]` |
+| Booking rules | `src/lib/store.ts`, `src/lib/schedule.ts` | Spreadsheet import, the planner, booking and cancelling |
+| Demo school | `src/lib/demo.ts` | Invented names; emails at example.com |
+| Database | `src/lib/db.ts` | MySQL on Hostinger once one is created, otherwise a SQLite file. Tables are created automatically |
+| AI assistant (Claude) | `src/lib/ai.ts`, `src/app/api/chat/route.ts` | Chat only. It replies in the parent's language. It can't book |
 | Health check | `/api/health` | Shows whether the database and the AI key are working |
 
 ## Run it on your computer
@@ -27,9 +41,9 @@ Open http://localhost:3000. Get a Claude API key at https://platform.claude.com 
 
 ## Live site
 
-**https://aisbooking.montgomedia.es** (once its DNS record is added in Cloudflare). It runs on Hostinger, on the same Business plan as victoriawhitehead.com. Every push to `main` rebuilds and republishes it automatically.
+**https://aisbooking.montgomedia.es**. It runs on Hostinger, on the same Business plan as victoriawhitehead.com. Every push to `main` rebuilds and republishes it automatically.
 
-DNS for montgomedia.es is on Cloudflare: `A` record, name `aisbooking`, value `82.25.83.12`, set to DNS only (grey cloud) so Hostinger can issue the SSL certificate.
+DNS for montgomedia.es is on Cloudflare: `A` record, name `aisbooking`, value `82.25.83.12`. Hostinger's SSL certificate is active.
 
 ## Setting up Hostinger from scratch
 

@@ -25,9 +25,15 @@ npm run dev
 
 Open http://localhost:3000. Get a Claude API key at https://platform.claude.com (Settings, API keys).
 
-## Put it live on Hostinger
+## Live site
 
-Node.js apps need a **Business** or **Cloud** Hostinger plan.
+**https://aisbooking.montgomedia.es** (once its DNS record is added in Cloudflare). It runs on Hostinger, on the same Business plan as victoriawhitehead.com. Every push to `main` rebuilds and republishes it automatically.
+
+DNS for montgomedia.es is on Cloudflare: `A` record, name `aisbooking`, value `82.25.83.12`, set to DNS only (grey cloud) so Hostinger can issue the SSL certificate.
+
+## Setting up Hostinger from scratch
+
+Node.js apps need a **Business** or **Cloud** Hostinger plan. If the build fails with "could not connect to Turbopack", keep `turbopackPluginRuntimeStrategy: "workerThreads"` in `next.config.ts`: Hostinger's build servers block local network connections.
 
 1. In hPanel, add a website as a **Node.js app** and choose an **EU data centre**, since the app will hold families' data.
 2. Connect this GitHub repository (hPanel: Websites, Manage, Advanced, Git) so every push to `main` redeploys.

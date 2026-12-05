@@ -49,9 +49,10 @@ async function ParentBooking({ params }: { params: PageProps<"/book/[token]">["p
     <div>
       <p className="text-sm font-medium uppercase tracking-wide text-teal-700">{event.name}</p>
       <h1 className="mt-1 text-2xl font-semibold">Hello {parent.name}</h1>
-      <p className="mt-2 text-gray-600">
-        {formatDate(event.date)}, {event.start_time}–{event.end_time}. Each meeting is{" "}
-        {event.meeting_minutes} minutes.
+      <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-teal-950">
+        Parents&apos; evening runs from <strong>{event.start_time}</strong> until{" "}
+        <strong>{event.end_time}</strong> on <strong>{formatDate(event.date)}</strong>.
+        <span className="mt-1 block text-sm text-teal-900">Each meeting is {event.meeting_minutes} minutes.</span>
       </p>
 
       {mine.length > 0 && (

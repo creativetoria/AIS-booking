@@ -13,7 +13,7 @@ A simpler way for families at Altea International School (La Nucía) to book app
 5. **Each teacher has a link** (`/teacher/<code>`) listing who is coming and when, so they can have each child's work ready. On the evening it highlights who is with them now and who is next, and warns when the next family is due. Add `?at=16:15` to the link to preview that.
 6. **The office has a master list** of every meeting (`/office/meetings`): search by teacher, pupil, parent or room, print it, or download it as a spreadsheet.
 
-Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent with two children](https://aisbooking.montgomedia.es/book/demo-ana), [a teacher](https://aisbooking.montgomedia.es/teacher/demo-hart) ([on the night](https://aisbooking.montgomedia.es/teacher/demo-hart?at=16:09)), [the master list](https://aisbooking.montgomedia.es/office/meetings), [the school office](https://aisbooking.montgomedia.es/office).
+Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent with two children](https://aisbooking.montgomedia.es/book/demo-ana), [a teacher](https://aisbooking.montgomedia.es/teacher/demo-hart) ([on the night](https://aisbooking.montgomedia.es/teacher/demo-hart?at=15:49)), [the master list](https://aisbooking.montgomedia.es/office/meetings), [the school office](https://aisbooking.montgomedia.es/office).
 
 **Not built yet:** emailing the links, a password for the office page (until then it holds made-up data only), back-to-back "double" slots for siblings with the same teacher, and more than one evening at a time. While the database is SQLite on the server, the demo resets to its starting state on every deploy.
 

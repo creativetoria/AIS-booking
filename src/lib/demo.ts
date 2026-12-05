@@ -158,18 +158,18 @@ export const DEMO_TEACHER_TOKENS: Record<string, string> = Object.fromEntries(
 
 /** Bookings other families have already made, so the evening is part-full. */
 export const DEMO_BOOKINGS: { parent: string; pupil: string; teacher: TeacherKey; start: string }[] = [
-  { parent: "kirsten.jensen@example.com", pupil: "Noah", teacher: "hart", start: "16:00" },
-  { parent: "kirsten.jensen@example.com", pupil: "Noah", teacher: "perez", start: "16:12" },
-  { parent: "kirsten.jensen@example.com", pupil: "Noah", teacher: "okafor", start: "16:24" },
-  { parent: "sophie.wilson@example.com", pupil: "Jack", teacher: "perez", start: "16:00" },
-  { parent: "sophie.wilson@example.com", pupil: "Jack", teacher: "hart", start: "16:12" },
-  { parent: "sophie.wilson@example.com", pupil: "Jack", teacher: "dubois", start: "16:24" },
-  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "hart", start: "16:24" },
-  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "okafor", start: "16:36" },
-  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "reid", start: "16:48" },
-  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "marin", start: "17:00" },
+  { parent: "kirsten.jensen@example.com", pupil: "Noah", teacher: "hart", start: "15:40" },
+  { parent: "kirsten.jensen@example.com", pupil: "Noah", teacher: "perez", start: "15:52" },
+  { parent: "kirsten.jensen@example.com", pupil: "Noah", teacher: "okafor", start: "16:04" },
+  { parent: "sophie.wilson@example.com", pupil: "Jack", teacher: "perez", start: "15:40" },
+  { parent: "sophie.wilson@example.com", pupil: "Jack", teacher: "hart", start: "15:52" },
+  { parent: "sophie.wilson@example.com", pupil: "Jack", teacher: "dubois", start: "16:04" },
+  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "hart", start: "16:04" },
+  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "okafor", start: "16:16" },
+  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "reid", start: "16:28" },
+  { parent: "omar.ahmed@example.com", pupil: "Zara", teacher: "marin", start: "16:40" },
   // Lily's dad has already booked PE; her mum will see that on her page.
-  { parent: "mark.turner@example.com", pupil: "Lily", teacher: "serrano", start: "18:00" },
+  { parent: "mark.turner@example.com", pupil: "Lily", teacher: "serrano", start: "17:40" },
 ];
 export const demoTeacherName = (key: TeacherKey) => T[key][0];
 
@@ -181,8 +181,8 @@ export function demoEvent() {
   return {
     name: "Parents' Evening (demo)",
     date: d.toISOString().slice(0, 10),
-    start_time: "16:00",
-    end_time: "19:00",
+    start_time: "15:40",
+    end_time: "18:00",
     meeting_minutes: 10,
     changeover_minutes: 2,
     year_groups: null,

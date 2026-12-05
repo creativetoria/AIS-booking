@@ -49,8 +49,12 @@ async function TeacherList({ params, searchParams }: Pick<Props, "params" | "sea
     <div>
       <p className="text-sm font-medium uppercase tracking-wide text-teal-700">{event.name}</p>
       <h1 className="mt-1 text-2xl font-semibold">{teacher.name}</h1>
-      <p className="mt-2 text-gray-600">
-        {formatDate(event.date)} · {teacher.room ?? "Room to be confirmed"}
+      <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-teal-950">
+        Parents&apos; evening runs from <strong>{event.start_time}</strong> until{" "}
+        <strong>{event.end_time}</strong> on <strong>{formatDate(event.date)}</strong>.
+        <span className="mt-1 block text-sm text-teal-900">
+          You are in {teacher.room ?? "a room to be confirmed"}. Each meeting is {event.meeting_minutes} minutes.
+        </span>
       </p>
       <p className="mt-1 text-sm text-gray-600">
         {booked} of {slots.length} slots booked · you teach {pupilCount} pupil{pupilCount === 1 ? "" : "s"} on

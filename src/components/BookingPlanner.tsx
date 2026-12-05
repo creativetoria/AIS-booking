@@ -148,8 +148,8 @@ export default function BookingPlanner({
                           {t.booking && (
                             <span className="block text-teal-800">
                               {t.booking.byMe
-                                ? `Booked: ${t.booking.start}`
-                                : `Already booked by ${t.booking.byName} at ${t.booking.start}`}
+                                ? `You're booked at ${t.booking.start}`
+                                : `${c.firstName}'s other parent, ${t.booking.byName}, has already booked this meeting for ${t.booking.start}`}
                             </span>
                           )}
                         </span>

@@ -1,6 +1,6 @@
 # Talking to Zoe: what to find out
 
-The foundations are ready: a holding page at aisbooking.montgomedia.es, hosting and a database connection. Everything below shapes what gets built next, so it's worth getting her answers before any screens are designed.
+The foundations are ready (web app, AI assistant, database, hosting plan). Everything below shapes what gets built next, so it's worth getting her answers before any screens are designed.
 
 ## Her idea
 - In her words, how should booking work, from a parent opening it to the appointment happening?
@@ -17,8 +17,10 @@ The foundations are ready: a holding page at aisbooking.montgomedia.es, hosting 
 - Teachers: do they set their own availability, or does the office?
 - Does the office need a view of everything, plus exports?
 
-## AI
-- Does she see AI playing a part at all? If so, where?
+## Where the AI helps
+- A chat assistant that books for you ("Tuesday after 4 with both of Sofia's teachers")?
+- Automatic translation for families who don't speak English or Spanish?
+- Reminders, rescheduling suggestions, a summary of notes after the meeting?
 
 ## The school
 - Does the school know about this, and who there would need to say yes?
@@ -28,4 +30,4 @@ The foundations are ready: a holding page at aisbooking.montgomedia.es, hosting 
 ## Practical
 - Which languages does it need on day one?
 - Is there a deadline, such as the next parents' evening?
-- Who pays for the hosting, and who looks after it?
+- Who pays for the hosting and the AI usage, and who looks after it?

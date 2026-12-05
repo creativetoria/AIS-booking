@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   // Database drivers use native Node.js features, so load them with plain
   // `require` instead of bundling them.
   serverExternalPackages: ["knex", "mysql2", "better-sqlite3"],
+  experimental: {
+    // Hostinger's build servers block local network connections, which
+    // Turbopack's default child processes need (the Tailwind step failed).
+    turbopackPluginRuntimeStrategy: "workerThreads",
+  },
   turbopack: {
     rules: {
       "*.css": {

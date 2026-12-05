@@ -36,7 +36,8 @@ async function ParentBooking({ params }: { params: PageProps<"/book/[token]">["p
   }
 
   const { parent, event, children, mine } = view;
-  const plannerChildren = children.map((c) => ({
+  const left = children.filter((c) => !c.inEvening);
+  const plannerChildren = children.filter((c) => c.inEvening).map((c) => ({
     id: c.id,
     name: c.name,
     firstName: c.firstName,
@@ -50,7 +51,8 @@ async function ParentBooking({ params }: { params: PageProps<"/book/[token]">["p
       <p className="text-sm font-medium uppercase tracking-wide text-teal-700">{event.name}</p>
       <h1 className="mt-1 text-2xl font-semibold">Hello {parent.name}</h1>
       <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-teal-950">
-        Parents&apos; evening runs from <strong>{event.start_time}</strong> until{" "}
+        Parents&apos; evening{view.audience === "the whole school" ? "" : ` for ${view.audience}`} runs from{" "}
+        <strong>{event.start_time}</strong> until{" "}
         <strong>{event.end_time}</strong> on <strong>{formatDate(event.date)}</strong>.
         <span className="mt-1 block text-sm text-teal-900">Each meeting is {event.meeting_minutes} minutes.</span>
       </p>
@@ -81,10 +83,25 @@ async function ParentBooking({ params }: { params: PageProps<"/book/[token]">["p
         </section>
       )}
 
+      {left.length > 0 && plannerChildren.length > 0 && (
+        <p className="mt-6 text-sm text-gray-600">
+          This evening is for {view.audience}, so {left.map((c) => `${c.firstName} (${c.yearGroup ?? "no year group"})`).join(" and ")}{" "}
+          {left.length === 1 ? "isn't" : "aren't"} included.
+        </p>
+      )}
+
       {children.length === 0 ? (
         <p className="mt-8 text-gray-600">
           We couldn&apos;t find any children linked to {parent.email}. Please contact the school
           office.
+        </p>
+      ) : !event.bookings_open ? (
+        <p className="mt-8 rounded-lg bg-gray-100 px-4 py-3 text-gray-700">
+          Bookings aren&apos;t open at the moment. You&apos;ll get an email from the school when they open.
+        </p>
+      ) : plannerChildren.length === 0 ? (
+        <p className="mt-8 rounded-lg bg-gray-100 px-4 py-3 text-gray-700">
+          This evening is for {view.audience}, so there&apos;s nothing for you to book this time.
         </p>
       ) : (
         <BookingPlanner

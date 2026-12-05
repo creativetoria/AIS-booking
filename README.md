@@ -12,17 +12,30 @@ A simpler way for families at Altea International School (La Nucía) to book app
 4. **Everything is booked in one go.** The planner finds a time with each teacher, never two at once, as close together as possible, and shows each room. Anything that can't fit is listed so the parent can widen their time. Nothing is saved until they press "Book".
 5. **Each teacher has a link** (`/teacher/<code>`) listing who is coming and when, so they can have each child's work ready. On the evening it highlights who is with them now and who is next, and warns when the next family is due. Add `?at=16:15` to the link to preview that.
 6. **The office has a master list** of every meeting (`/office/meetings`): search by teacher, pupil, parent or room, print it, or download it as a spreadsheet.
+7. **The office chooses who each evening is for** (just Year 9, Years 9 to 11, or the whole school) and opens bookings. Every parent with a child in those years is emailed their personal link. In the demo the emails are shown at `/office/emails` rather than sent.
+
+## Pupil records
+
+Staff sign in (`/signin`; in the demo you pick who to be) and get:
+
+- **A file for every pupil** (`/pupils/<id>`): photo (initials in the demo), class, year group, school email, subjects and teachers, parents, allergies, dietary needs, and their parents' evening meetings.
+- **Notes**: a teacher can add a **shared** note, which every member of staff who works with that pupil can read, or a **private** note that only they can see.
+- **Who sees what**: teachers only see the pupils they teach. The school office sees every pupil and is the only one who can change a pupil's details. Nobody but the author sees a private note, the office included.
+
+Before any real pupil goes in, this needs proper sign-in (the school's Google Workspace accounts are the obvious choice), the school's agreement as data controller, and a data protection impact assessment: allergies are health data, and photos of children need care.
 
 Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent with two children](https://aisbooking.montgomedia.es/book/demo-ana), [a teacher](https://aisbooking.montgomedia.es/teacher/demo-hart) ([on the night](https://aisbooking.montgomedia.es/teacher/demo-hart?at=15:49)), [the master list](https://aisbooking.montgomedia.es/office/meetings), [the school office](https://aisbooking.montgomedia.es/office).
 
-**Not built yet:** emailing the links, a password for the office page (until then it holds made-up data only), back-to-back "double" slots for siblings with the same teacher, and more than one evening at a time. While the database is SQLite on the server, the demo resets to its starting state on every deploy.
+**Not built yet:** really sending emails, real sign-in (until then, made-up data only), back-to-back "double" slots for siblings with the same teacher, and more than one evening at a time. While the database is SQLite on the server, the demo resets to its starting state on every deploy.
 
 ## What's here
 
 | Piece | Where | Notes |
 |---|---|---|
-| Web app (Next.js 16, React, Tailwind) | `src/app/` | Home, `/office`, `/office/meetings`, `/book/[token]`, `/teacher/[token]` |
-| Booking rules | `src/lib/store.ts`, `src/lib/schedule.ts` | Spreadsheet import, the planner, booking and cancelling |
+| Web app (Next.js 16, React, Tailwind) | `src/app/` | Home, `/book/[token]`, `/teacher/[token]`, `/signin`, `/staff`, `/pupils`, `/office` and its pages |
+| Booking rules | `src/lib/store.ts`, `src/lib/schedule.ts` | Spreadsheet import, the planner, booking and cancelling, opening bookings by year group |
+| Pupil records | `src/lib/records.ts`, `src/app/pupils/` | Pupil files, shared and private notes, who can see what |
+| Demo sign-in | `src/lib/session.ts`, `src/app/signin/` | A cookie saying who you picked. To be replaced by Google sign-in |
 | Demo school | `src/lib/demo.ts` | Invented names; emails at example.com |
 | Database | `src/lib/db.ts` | MySQL on Hostinger once one is created, otherwise a SQLite file. Tables are created automatically |
 | AI assistant (Claude) | `src/lib/ai.ts`, `src/app/api/chat/route.ts` | Chat only. It replies in the parent's language. It can't book |

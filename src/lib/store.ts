@@ -8,6 +8,7 @@ import { ensureSchema, getDb } from "./db";
 import { parseCsv } from "./csv";
 import {
   DEMO_BOOKINGS,
+  DEMO_NOTES,
   DEMO_PARENT_TOKENS,
   DEMO_ROWS,
   DEMO_TEACHER_TOKENS,
@@ -15,14 +16,14 @@ import {
   demoTeacherName,
 } from "./demo";
 import { planMeetings } from "./schedule";
-import { isHHMM, slotStarts, toHHMM, toMinutes } from "./time";
+import { formatDate, isHHMM, slotStarts, toHHMM, toMinutes } from "./time";
 
 // ---------------------------------------------------------------- setup
 
 const ready = globalThis as unknown as { aisReady?: Promise<void> };
 
 /** The database, with tables created and the demo school loaded if empty. */
-async function db(): Promise<Knex> {
+export async function db(): Promise<Knex> {
   const { knex } = getDb();
   ready.aisReady ??= (async () => {
     await ensureSchema(knex);
@@ -44,13 +45,48 @@ export type EventRow = {
   end_time: string;
   meeting_minutes: number;
   changeover_minutes: number;
+  year_groups: string | null; // "Year 9,Year 10"; empty means the whole school
+  bookings_open: boolean;
 };
 
 /** There is one parents' evening at a time for now. */
-async function getEvent(k: Knex): Promise<EventRow> {
+export async function getEvent(k: Knex): Promise<EventRow> {
   const e = await k("events").orderBy("id").first();
   if (!e) throw new Error("No event set up");
-  return { ...e, meeting_minutes: Number(e.meeting_minutes), changeover_minutes: Number(e.changeover_minutes) };
+  return {
+    ...e,
+    meeting_minutes: Number(e.meeting_minutes),
+    changeover_minutes: Number(e.changeover_minutes),
+    bookings_open: Boolean(Number(e.bookings_open)),
+  };
+}
+
+/** The year groups the evening is for, or null for the whole school. */
+export function eventYears(event: EventRow): string[] | null {
+  const list = (event.year_groups ?? "").split(",").map((y) => y.trim()).filter(Boolean);
+  return list.length ? list : null;
+}
+
+export function isForYear(event: EventRow, yearGroup: string | null) {
+  const years = eventYears(event);
+  return !years || (yearGroup !== null && years.includes(yearGroup));
+}
+
+/** "Year 7" < "Year 10": sort year groups by their number. */
+export function sortYears(years: string[]) {
+  const num = (y: string) => Number(y.match(/\d+/)?.[0] ?? 999);
+  return [...years].sort((a, b) => num(a) - num(b) || a.localeCompare(b));
+}
+
+/** "Years 9, 10 and 11", "Year 9" or "the whole school". */
+export function describeYears(years: string[] | null) {
+  if (!years) return "the whole school";
+  const sorted = sortYears(years);
+  if (sorted.length === 1) return sorted[0];
+  const nums = sorted.map((y) => y.replace(/^Year\s+/i, ""));
+  const allYears = sorted.every((y) => /^Year\s+/i.test(y));
+  const list = (items: string[]) => `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return allYears ? `Years ${list(nums)}` : list(sorted);
 }
 
 const newToken = () => crypto.randomBytes(12).toString("base64url");
@@ -66,7 +102,7 @@ function isUniqueViolation(err: unknown) {
   return e?.code === "ER_DUP_ENTRY" || e?.code === "SQLITE_CONSTRAINT_UNIQUE" || /UNIQUE constraint/.test(e?.message ?? "");
 }
 
-async function insertChunked(trx: Knex.Transaction, table: string, rows: object[]) {
+async function insertChunked(trx: Knex, table: string, rows: object[]) {
   for (let i = 0; i < rows.length; i += 200) await trx(table).insert(rows.slice(i, i + 200));
 }
 
@@ -84,6 +120,9 @@ export const CSV_COLUMNS = [
   "subject",
   "teacher",
   "room",
+  "pupil_email",
+  "allergies",
+  "dietary",
 ] as const;
 const REQUIRED = ["pupil_first_name", "pupil_last_name", "class", "parent1_email", "subject", "teacher"] as const;
 
@@ -129,7 +168,7 @@ async function replaceSchoolData(
   rows: SchoolRow[],
   tokens: { parent?: Record<string, string>; teacher?: Record<string, string> } = {},
 ) {
-  for (const t of ["appointments", "student_teachers", "student_parents", "students", "parents", "teachers"]) {
+  for (const t of ["appointments", "notes", "outbox", "student_teachers", "student_parents", "students", "parents", "teachers"]) {
     await trx(t).del();
   }
 
@@ -142,7 +181,14 @@ async function replaceSchoolData(
   // First pass: one entry per teacher, keeping the first room and name given.
   const teachers = new Map<string, { name: string; room: string }>();
   const parents = new Map<string, { name: string }>();
+  const pupilInfo = new Map<string, { email: string; allergies: string; dietary: string }>();
+  const pupilKeyOf = (r: SchoolRow) => `${r.pupil_first_name}|${r.pupil_last_name}|${r.class}`.toLowerCase();
   for (const r of rows) {
+    const info = pupilInfo.get(pupilKeyOf(r)) ?? { email: "", allergies: "", dietary: "" };
+    info.email ||= r.pupil_email;
+    info.allergies ||= r.allergies;
+    info.dietary ||= r.dietary;
+    pupilInfo.set(pupilKeyOf(r), info);
     const t = teachers.get(r.teacher.toLowerCase());
     if (!t) teachers.set(r.teacher.toLowerCase(), { name: r.teacher, room: r.room });
     else if (!t.room && r.room) t.room = r.room;
@@ -175,14 +221,18 @@ async function replaceSchoolData(
   }
 
   for (const r of rows) {
-    const pupilKey = `${r.pupil_first_name}|${r.pupil_last_name}|${r.class}`.toLowerCase();
+    const pupilKey = pupilKeyOf(r);
     let studentId = studentIds.get(pupilKey);
     if (studentId === undefined) {
+      const info = pupilInfo.get(pupilKey)!;
       const [id] = await trx("students").insert({
         first_name: r.pupil_first_name,
         last_name: r.pupil_last_name,
         class_name: r.class,
         year_group: r.year_group || null,
+        email: info.email.toLowerCase() || null,
+        allergies: info.allergies || null,
+        dietary: info.dietary || null,
       });
       studentId = Number(id);
       studentIds.set(pupilKey, studentId);
@@ -209,7 +259,12 @@ export async function importSchoolCsv(text: string) {
   const { rows, errors } = readSchoolCsv(text);
   if (errors.length) return { ok: false as const, errors };
   const k = await db();
-  const counts = await k.transaction((trx) => replaceSchoolData(trx, rows));
+  const counts = await k.transaction(async (trx) => {
+    const result = await replaceSchoolData(trx, rows);
+    // New families: the office opens bookings (and emails them) when ready.
+    await trx("events").update({ bookings_open: false });
+    return result;
+  });
   return { ok: true as const, ...counts };
 }
 
@@ -239,7 +294,119 @@ async function loadDemo(k: Knex) {
         end_time: toHHMM(toMinutes(b.start) + meeting),
       });
     }
+    for (const n of DEMO_NOTES) {
+      const student = await trx("students").where({ first_name: n.pupil }).first();
+      const teacher = n.author === "office" ? null : await trx("teachers").where({ name: demoTeacherName(n.author) }).first();
+      await trx("notes").insert({
+        student_id: student.id,
+        author_kind: teacher ? "teacher" : "office",
+        teacher_id: teacher?.id ?? null,
+        visibility: n.visibility,
+        body: n.body,
+      });
+    }
+    // The demo evening is open to Years 7 to 10 and their invitations "sent",
+    // so the office can try adding Year 11 and see that family's email appear.
+    await trx("events").update({ bookings_open: true, year_groups: "Year 7,Year 8,Year 9,Year 10" });
+    await writeInvitations(trx, await getEvent(trx));
   });
+}
+
+// ---------------------------------------------------------------- opening bookings
+
+/**
+ * Writes an invitation email to every parent with a child in the evening's
+ * year groups who hasn't had one for this evening yet. Returns how many.
+ */
+async function writeInvitations(k: Knex, event: EventRow): Promise<number> {
+  const rows = await k("parents")
+    .join("student_parents", "parents.id", "student_parents.parent_id")
+    .join("students", "students.id", "student_parents.student_id")
+    .select("parents.id", "parents.name", "parents.email", "parents.token", "students.first_name", "students.year_group")
+    .orderBy(["parents.name", "students.first_name"]);
+  const already = new Set(
+    (await k("outbox").where({ event_id: event.id }).select("to_email")).map((r) => r.to_email as string),
+  );
+
+  const families = new Map<number, { name: string | null; email: string; token: string; children: string[] }>();
+  for (const r of rows) {
+    if (!isForYear(event, r.year_group) || already.has(r.email)) continue;
+    const f = families.get(r.id) ?? { name: r.name, email: r.email, token: r.token, children: [] as string[] };
+    f.children.push(r.first_name);
+    families.set(r.id, f);
+  }
+
+  const when = `from ${event.start_time} until ${event.end_time} on ${formatDate(event.date)}`;
+  const emails = [...families.values()].map((f) => {
+    const kids = f.children.length > 1 ? `${f.children.slice(0, -1).join(", ")} and ${f.children.at(-1)}` : f.children[0];
+    return {
+      event_id: event.id,
+      to_email: f.email,
+      to_name: f.name,
+      subject: `Book your parents' evening meetings for ${kids}`,
+      body: [
+        `Dear ${f.name ?? "parent"},`,
+        "",
+        `Parents' evening for ${describeYears(eventYears(event))} runs ${when}.`,
+        "",
+        `Use your personal link below to choose which of ${kids}'s teachers you would like to see and when you can come. Every meeting is booked in one go, and you'll see which room each teacher is in.`,
+        "",
+        "This link is personal to you. Please don't share it.",
+      ].join("\n"),
+      link_path: `/book/${f.token}`,
+    };
+  });
+  await insertChunked(k, "outbox", emails);
+  return emails.length;
+}
+
+export async function openBookings(years: string[]): Promise<{ ok: boolean; message: string }> {
+  const k = await db();
+  const available = await listYearGroups();
+  const chosen = years.filter((y) => available.includes(y));
+  if (!chosen.length) return { ok: false, message: "Tick at least one year group." };
+  const wholeSchool = available.every((y) => chosen.includes(y));
+
+  let sent = 0;
+  await k.transaction(async (trx) => {
+    const event = await getEvent(trx);
+    await trx("events").where({ id: event.id }).update({
+      bookings_open: true,
+      year_groups: wholeSchool ? null : sortYears(chosen).join(","),
+    });
+    sent = await writeInvitations(trx, await getEvent(trx));
+  });
+  const who = describeYears(wholeSchool ? null : chosen);
+  return {
+    ok: true,
+    message: sent
+      ? `Bookings are open for ${who}. ${sent} famil${sent === 1 ? "y has" : "ies have"} been emailed their link.`
+      : `Bookings are open for ${who}. Every family in those years already had their email.`,
+  };
+}
+
+export async function closeBookings() {
+  const k = await db();
+  await k("events").update({ bookings_open: false });
+}
+
+export async function listYearGroups(): Promise<string[]> {
+  const k = await db();
+  const rows = await k("students").distinct("year_group").whereNotNull("year_group");
+  return sortYears(rows.map((r) => r.year_group as string));
+}
+
+export async function listOutbox() {
+  const k = await db();
+  return (await k("outbox").orderBy("id", "desc")) as {
+    id: number;
+    to_email: string;
+    to_name: string | null;
+    subject: string;
+    body: string;
+    link_path: string | null;
+    created_at: string;
+  }[];
 }
 
 export async function resetToDemo() {
@@ -255,6 +422,9 @@ export async function getOfficeOverview() {
 
   const teachers = await k("teachers").select("id", "name", "room", "token").orderBy("name");
   const parents = await k("parents").select("id", "name", "email", "token").orderBy(["name", "email"]);
+  const emailed = new Set(
+    (await k("outbox").where({ event_id: event.id }).select("to_email")).map((r) => r.to_email as string),
+  );
   const children = await k("student_parents")
     .join("students", "students.id", "student_parents.student_id")
     .select("student_parents.parent_id", "students.first_name", "students.last_name", "students.class_name")
@@ -274,6 +444,9 @@ export async function getOfficeOverview() {
 
   return {
     event,
+    yearGroups: await listYearGroups(),
+    eventYears: eventYears(event),
+    audience: describeYears(eventYears(event)),
     slotsPerTeacher: slotStarts(event).length,
     pupilCount: Number(pupilCount?.n ?? 0),
     bookingCount: [...pCount.values()].reduce((a, b) => a + b, 0),
@@ -286,6 +459,7 @@ export async function getOfficeOverview() {
         .filter((c) => c.parent_id === p.id)
         .map((c) => `${fullName(c)} (${c.class_name})`),
       booked: pCount.get(p.id) ?? 0,
+      emailed: emailed.has(p.email),
     })),
   };
 }
@@ -395,6 +569,7 @@ export async function getParentView(token: string) {
       firstName: s.first_name as string,
       className: s.class_name as string,
       yearGroup: s.year_group as string | null,
+      inEvening: isForYear(event, s.year_group),
       teachers: [...teachers.values()],
     };
   });
@@ -421,6 +596,7 @@ export async function getParentView(token: string) {
   return {
     parent: { name: (parent.name as string | null) ?? parent.email, email: parent.email as string },
     event,
+    audience: describeYears(eventYears(event)),
     arriveOptions: slots.map(toHHMM),
     leaveOptions: slots.map((s) => toHHMM(s + event.meeting_minutes)),
     children,
@@ -448,11 +624,16 @@ async function prepare(k: Knex, token: string, picks: Pick[]) {
   const parent = await k("parents").where({ token }).first();
   if (!parent) return { error: "This booking link isn't valid any more." } as const;
   const event = await getEvent(k);
+  if (!event.bookings_open) return { error: "Bookings for this evening are closed." } as const;
   const { students, links } = await familyOf(k, parent.id);
 
   const unique = new Map<string, Pick>();
   for (const p of picks) {
     if (!Number.isInteger(p?.studentId) || !Number.isInteger(p?.teacherId)) return { error: "Something went wrong with that request." } as const;
+    const child = students.find((s) => s.id === p.studentId);
+    if (child && !isForYear(event, child.year_group)) {
+      return { error: `This evening isn't for ${child.first_name}'s year group.` } as const;
+    }
     if (!links.some((l) => l.student_id === p.studentId && l.teacher_id === p.teacherId)) {
       return { error: "One of the teachers chosen doesn't teach your child." } as const;
     }
@@ -570,9 +751,9 @@ export async function cancelForParent(token: string, appointmentId: number) {
 
 // ---------------------------------------------------------------- teachers
 
-export async function getTeacherView(token: string) {
+export async function getTeacherView(who: { token: string } | { id: number }) {
   const k = await db();
-  const teacher = await k("teachers").where({ token }).first();
+  const teacher = await k("teachers").where(who).first();
   if (!teacher) return null;
   const event = await getEvent(k);
 
@@ -592,6 +773,7 @@ export async function getTeacherView(token: string) {
       end: toHHMM(s + event.meeting_minutes),
       meeting: a
         ? {
+            pupilId: a.student_id as number,
             pupil: fullName(a),
             className: a.class_name as string,
             subjects: subjects.filter((x) => x.student_id === a.student_id).map((x) => x.subject as string),

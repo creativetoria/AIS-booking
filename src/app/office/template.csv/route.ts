@@ -1,10 +1,11 @@
 import { CSV_COLUMNS } from "@/lib/store";
 
-// One row per pupil per subject. The examples are made up.
+// One row per pupil per subject. The examples are made up. The pupil's email,
+// allergies and dietary needs only need filling in once per pupil.
 const examples = [
-  ["Ana", "Example", "7A", "Year 7", "Parent One", "parent.one@example.com", "Parent Two", "parent.two@example.com", "Maths", "Mr Sample Teacher", "Room 12"],
-  ["Ana", "Example", "7A", "Year 7", "Parent One", "parent.one@example.com", "Parent Two", "parent.two@example.com", "English", "Ms Another Teacher", "Room 4"],
-  ["Ben", "Example", "10C", "Year 10", "Parent One", "parent.one@example.com", "", "", "Maths", "Mr Sample Teacher", "Room 12"],
+  ["Ana", "Example", "7A", "Year 7", "Parent One", "parent.one@example.com", "Parent Two", "parent.two@example.com", "Maths", "Mr Sample Teacher", "Room 12", "ana.example@pupils.example.com", "Peanuts", "Vegan"],
+  ["Ana", "Example", "7A", "Year 7", "Parent One", "parent.one@example.com", "Parent Two", "parent.two@example.com", "English", "Ms Another Teacher", "Room 4", "", "", ""],
+  ["Ben", "Example", "10C", "Year 10", "Parent One", "parent.one@example.com", "", "", "Maths", "Mr Sample Teacher", "Room 12", "ben.example@pupils.example.com", "", ""],
 ];
 
 export function GET() {

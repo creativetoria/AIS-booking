@@ -37,10 +37,20 @@ export default function Home() {
             <span className="text-gray-600"> · who is coming to see Mr Hart, and when. On the night it shows who is with him now and who is next</span>
           </li>
           <li>
+            <Link href="/signin" className="font-medium text-teal-700 underline">
+              Pupil records (staff sign-in)
+            </Link>
+            <span className="text-gray-600">
+              {" "}
+              · sign in as a teacher to see your pupils&apos; files, allergies and notes, and add your own shared or
+              private notes
+            </span>
+          </li>
+          <li>
             <Link href="/office" className="font-medium text-teal-700 underline">
               The school office
             </Link>
-            <span className="text-gray-600"> · upload the spreadsheet, set the evening, see every link and a master list of every meeting</span>
+            <span className="text-gray-600"> · choose which year groups the evening is for and email their families, edit pupils&apos; details, see a master list of every meeting (sign in as the office)</span>
           </li>
         </ul>
       </section>

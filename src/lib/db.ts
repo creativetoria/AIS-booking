@@ -130,6 +130,40 @@ export async function ensureSchema(k: Knex) {
     t.string("subject").notNullable();
   });
 
+  // Notes teachers (or the office) keep on a pupil's file. "shared" notes
+  // are seen by every member of staff who can see the pupil; "private"
+  // notes only by the person who wrote them.
+  await create("notes", (t) => {
+    t.increments("id");
+    t.integer("student_id").unsigned().notNullable().index();
+    t.string("author_kind", 10).notNullable(); // "teacher" | "office"
+    t.integer("teacher_id").unsigned().nullable();
+    t.string("visibility", 10).notNullable(); // "shared" | "private"
+    t.text("body").notNullable();
+    t.timestamp("created_at").defaultTo(k.fn.now());
+  });
+
+  // Emails the system has written. In the demo they are shown, not sent.
+  await create("outbox", (t) => {
+    t.increments("id");
+    t.integer("event_id").unsigned().nullable();
+    t.string("to_email").notNullable();
+    t.string("to_name").nullable();
+    t.string("subject").notNullable();
+    t.text("body").notNullable();
+    t.string("link_path").nullable();
+    t.timestamp("created_at").defaultTo(k.fn.now());
+  });
+
+  // Columns added after the first version: add them to older databases.
+  const addColumn = async (table: string, column: string, build: (t: Knex.AlterTableBuilder) => void) => {
+    if (!(await k.schema.hasColumn(table, column))) await k.schema.alterTable(table, build);
+  };
+  await addColumn("students", "email", (t) => t.string("email").nullable());
+  await addColumn("students", "allergies", (t) => t.text("allergies").nullable());
+  await addColumn("students", "dietary", (t) => t.text("dietary").nullable());
+  await addColumn("events", "bookings_open", (t) => t.boolean("bookings_open").notNullable().defaultTo(false));
+
   // The unique keys are what make double bookings impossible.
   await create("appointments", (t) => {
     t.increments("id");

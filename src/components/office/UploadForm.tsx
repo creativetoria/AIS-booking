@@ -10,7 +10,7 @@ export default function UploadForm() {
     <form
       action={action}
       onSubmit={(e) => {
-        if (!confirm("This replaces every pupil, parent, teacher and booking. Carry on?")) e.preventDefault();
+        if (!confirm("This replaces every pupil, parent, teacher, booking and note. Carry on?")) e.preventDefault();
       }}
       className="space-y-3"
     >

@@ -61,3 +61,18 @@ export function schoolNow(date = new Date()): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
 }
+
+/** A database timestamp shown in Spanish time: "5 Dec 2026, 16:01". */
+export function formatStamp(value: unknown): string {
+  const d =
+    value instanceof Date ? value : new Date(String(value).replace(" ", "T") + (/[zZ+]/.test(String(value)) ? "" : "Z"));
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-GB", {
+    timeZone: SCHOOL_TIME_ZONE,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

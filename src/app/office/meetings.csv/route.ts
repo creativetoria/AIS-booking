@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { currentStaff } from "@/lib/session";
 import { getAllMeetings } from "@/lib/store";
 
 const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -6,6 +7,9 @@ const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` :
 /** The master list as a spreadsheet. */
 export async function GET() {
   await connection();
+  if ((await currentStaff())?.kind !== "office") {
+    return new Response("Sign in as the school office to download this.", { status: 403 });
+  }
   const { event, rows } = await getAllMeetings();
   const lines = [
     ["date", "start", "end", "teacher", "room", "pupil", "class", "subjects", "parent_name", "parent_email"],

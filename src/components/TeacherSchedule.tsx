@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { schoolNow, toMinutes } from "@/lib/time";
@@ -7,7 +8,7 @@ import { schoolNow, toMinutes } from "@/lib/time";
 type Slot = {
   start: string;
   end: string;
-  meeting: { pupil: string; className: string; subjects: string[]; parent: string } | null;
+  meeting: { pupilId: number; pupil: string; className: string; subjects: string[]; parent: string } | null;
 };
 
 // The school clock, re-read every 15 seconds. Null while rendering on the server.
@@ -23,10 +24,12 @@ export default function TeacherSchedule({
   date,
   slots,
   previewAt,
+  pupilLinks = false,
 }: {
   date: string;
   slots: Slot[];
   previewAt: string | null;
+  pupilLinks?: boolean;
 }) {
   const router = useRouter();
   const clock = useSchoolClock();
@@ -122,7 +125,13 @@ export default function TeacherSchedule({
                 {s.meeting ? (
                   <>
                     <td className="px-3 py-2">
-                      <span className="font-medium text-gray-900">{s.meeting.pupil}</span>
+                      {pupilLinks ? (
+                        <Link href={`/pupils/${s.meeting.pupilId}`} className="font-medium text-teal-800 underline">
+                          {s.meeting.pupil}
+                        </Link>
+                      ) : (
+                        <span className="font-medium text-gray-900">{s.meeting.pupil}</span>
+                      )}
                       <span className="text-gray-600">
                         {" "}
                         · {s.meeting.className} · {s.meeting.subjects.join(", ")}

@@ -43,3 +43,21 @@ export function formatDate(iso: string): string {
     timeZone: "UTC",
   });
 }
+
+/** The school's clock: the teacher's "now / next" view follows Spanish time. */
+export const SCHOOL_TIME_ZONE = "Europe/Madrid";
+
+/** The school's date and time right now, as "YYYY-MM-DD HH:MM". */
+export function schoolNow(date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: SCHOOL_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
+}

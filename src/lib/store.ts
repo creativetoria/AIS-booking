@@ -57,6 +57,10 @@ const newToken = () => crypto.randomBytes(12).toString("base64url");
 
 const fullName = (s: { first_name: string; last_name: string }) => `${s.first_name} ${s.last_name}`;
 
+/** "Mr Daniel Hart" -> "hart", so teacher lists sort by surname, not title. */
+const surnameKey = (name: string) =>
+  (name.trim().split(/\s+/).pop() ?? name).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
 function isUniqueViolation(err: unknown) {
   const e = err as { code?: string; message?: string };
   return e?.code === "ER_DUP_ENTRY" || e?.code === "SQLITE_CONSTRAINT_UNIQUE" || /UNIQUE constraint/.test(e?.message ?? "");
@@ -273,7 +277,9 @@ export async function getOfficeOverview() {
     slotsPerTeacher: slotStarts(event).length,
     pupilCount: Number(pupilCount?.n ?? 0),
     bookingCount: [...pCount.values()].reduce((a, b) => a + b, 0),
-    teachers: teachers.map((t) => ({ ...t, booked: tCount.get(t.id) ?? 0 })),
+    teachers: teachers
+      .map((t) => ({ ...t, booked: tCount.get(t.id) ?? 0 }))
+      .sort((a, b) => surnameKey(a.name).localeCompare(surnameKey(b.name)) || a.name.localeCompare(b.name)),
     parents: parents.map((p) => ({
       ...p,
       children: children
@@ -601,5 +607,65 @@ export async function getTeacherView(token: string) {
     slots,
     pupilCount,
     booked: appts.length,
+  };
+}
+
+// ---------------------------------------------------------------- master list
+
+export type MasterRow = {
+  id: number;
+  start: string;
+  end: string;
+  teacher: string;
+  room: string | null;
+  pupil: string;
+  className: string;
+  subjects: string[];
+  parentName: string | null;
+  parentEmail: string;
+};
+
+/** Every meeting of the evening, for the school office to cross-reference. */
+export async function getAllMeetings(): Promise<{ event: EventRow; rows: MasterRow[] }> {
+  const k = await db();
+  const event = await getEvent(k);
+  const appts = await k("appointments")
+    .join("students", "students.id", "appointments.student_id")
+    .join("parents", "parents.id", "appointments.parent_id")
+    .join("teachers", "teachers.id", "appointments.teacher_id")
+    .where("appointments.event_id", event.id)
+    .select(
+      "appointments.id",
+      "appointments.start_time",
+      "appointments.end_time",
+      "appointments.student_id",
+      "appointments.teacher_id",
+      "students.first_name",
+      "students.last_name",
+      "students.class_name",
+      "parents.name as parent_name",
+      "parents.email as parent_email",
+      "teachers.name as teacher_name",
+      "teachers.room",
+    )
+    .orderBy([{ column: "appointments.start_time" }, { column: "teachers.name" }]);
+  const links = await k("student_teachers").select("student_id", "teacher_id", "subject");
+
+  return {
+    event,
+    rows: appts.map((a) => ({
+      id: a.id,
+      start: a.start_time,
+      end: a.end_time,
+      teacher: a.teacher_name,
+      room: a.room,
+      pupil: fullName(a),
+      className: a.class_name,
+      subjects: links
+        .filter((l) => l.student_id === a.student_id && l.teacher_id === a.teacher_id)
+        .map((l) => l.subject),
+      parentName: a.parent_name,
+      parentEmail: a.parent_email,
+    })),
   };
 }

@@ -34,13 +34,13 @@ export default function Home() {
             <Link href="/teacher/demo-hart" className="font-medium text-teal-700 underline">
               A teacher&apos;s list
             </Link>
-            <span className="text-gray-600"> · who is coming to see Mr Hart, and when</span>
+            <span className="text-gray-600"> · who is coming to see Mr Hart, and when. On the night it shows who is with him now and who is next</span>
           </li>
           <li>
             <Link href="/office" className="font-medium text-teal-700 underline">
               The school office
             </Link>
-            <span className="text-gray-600"> · upload the spreadsheet, set the evening, see every link</span>
+            <span className="text-gray-600"> · upload the spreadsheet, set the evening, see every link and a master list of every meeting</span>
           </li>
         </ul>
       </section>

@@ -1,13 +1,17 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import TeacherSchedule from "@/components/TeacherSchedule";
 import { getTeacherView } from "@/lib/store";
-import { formatDate } from "@/lib/time";
+import { formatDate, isHHMM, schoolNow, toHHMM, toMinutes } from "@/lib/time";
 
-export default function TeacherPage({ params }: PageProps<"/teacher/[token]">) {
+type Props = PageProps<"/teacher/[token]">;
+
+export default function TeacherPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
       <Suspense fallback={<p className="text-gray-500">Loading your list…</p>}>
-        <TeacherList params={params} />
+        <TeacherList params={params} searchParams={searchParams} />
       </Suspense>
       <footer className="mt-16 border-t border-gray-200 pt-4 text-xs text-gray-500 print:hidden">
         Early, parent-led prototype. Not an official Altea International School service. This link
@@ -17,9 +21,12 @@ export default function TeacherPage({ params }: PageProps<"/teacher/[token]">) {
   );
 }
 
-async function TeacherList({ params }: { params: PageProps<"/teacher/[token]">["params"] }) {
+async function TeacherList({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   await connection();
   const { token } = await params;
+  // ?at=16:15 previews the page as it will look at that time on the evening.
+  const at = (await searchParams).at;
+  const previewAt = typeof at === "string" && isHHMM(at) ? at : null;
   const view = await getTeacherView(token);
 
   if (!view) {
@@ -32,6 +39,12 @@ async function TeacherList({ params }: { params: PageProps<"/teacher/[token]">["
   }
 
   const { teacher, event, slots, pupilCount, booked } = view;
+  // Near the end of the first booked meeting, for the preview link. Not
+  // needed on the evening itself, when the page shows the real time.
+  const first = slots.find((s) => s.meeting);
+  const isTheDay = schoolNow().slice(0, 10) === event.date;
+  const previewTime =
+    first && !isTheDay ? toHHMM(toMinutes(first.start) + Math.max(1, event.meeting_minutes - 1)) : null;
   return (
     <div>
       <p className="text-sm font-medium uppercase tracking-wide text-teal-700">{event.name}</p>
@@ -44,40 +57,24 @@ async function TeacherList({ params }: { params: PageProps<"/teacher/[token]">["
         the list
       </p>
 
-      <table className="mt-6 w-full overflow-hidden rounded-xl border border-gray-200 bg-white text-left text-sm shadow-sm">
-        <thead className="bg-gray-50 text-gray-600">
-          <tr>
-            <th className="px-3 py-2 font-medium">Time</th>
-            <th className="px-3 py-2 font-medium">Pupil</th>
-            <th className="px-3 py-2 font-medium">Coming</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {slots.map((s) => (
-            <tr key={s.start} className={s.meeting ? "" : "text-gray-400"}>
-              <td className="whitespace-nowrap px-3 py-2 font-mono">
-                {s.start}–{s.end}
-              </td>
-              {s.meeting ? (
-                <>
-                  <td className="px-3 py-2">
-                    <span className="font-medium text-gray-900">{s.meeting.pupil}</span>
-                    <span className="text-gray-600">
-                      {" "}
-                      · {s.meeting.className} · {s.meeting.subjects.join(", ")}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-gray-900">{s.meeting.parent}</td>
-                </>
-              ) : (
-                <td className="px-3 py-2" colSpan={2}>
-                  Free
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {previewAt ? (
+        <p className="mt-4 rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-700 print:hidden">
+          Preview: this is how the page will look at {previewAt} on the evening.{" "}
+          <Link href={`/teacher/${token}`} className="text-teal-700 underline">
+            Back to now
+          </Link>
+        </p>
+      ) : (
+        previewTime && (
+          <p className="mt-4 text-sm text-gray-500 print:hidden">
+            On the evening, this page shows who is with you now and who is next.{" "}
+            <Link href={`/teacher/${token}?at=${previewTime}`} className="text-teal-700 underline">
+              Preview it
+            </Link>
+          </p>
+        )
+      )}
+      <TeacherSchedule date={event.date} slots={slots} previewAt={previewAt} />
     </div>
   );
 }

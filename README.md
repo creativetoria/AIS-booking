@@ -10,9 +10,10 @@ A simpler way for families at Altea International School (La Nucía) to book app
 2. **Every parent gets a personal link** (`/book/<code>`). There is nothing to log in to or type: the page already knows their children and those children's teachers. Parents in two households each get their own link and can see what the other has booked.
 3. **The parent ticks the teachers** they want to see and says when they can arrive and when they must leave.
 4. **Everything is booked in one go.** The planner finds a time with each teacher, never two at once, as close together as possible, and shows each room. Anything that can't fit is listed so the parent can widen their time. Nothing is saved until they press "Book".
-5. **Each teacher has a link** (`/teacher/<code>`) listing who is coming and when.
+5. **Each teacher has a link** (`/teacher/<code>`) listing who is coming and when, so they can have each child's work ready. On the evening it highlights who is with them now and who is next, and warns when the next family is due. Add `?at=16:15` to the link to preview that.
+6. **The office has a master list** of every meeting (`/office/meetings`): search by teacher, pupil, parent or room, print it, or download it as a spreadsheet.
 
-Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent with two children](https://aisbooking.montgomedia.es/book/demo-ana), [a teacher](https://aisbooking.montgomedia.es/teacher/demo-hart), [the school office](https://aisbooking.montgomedia.es/office).
+Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent with two children](https://aisbooking.montgomedia.es/book/demo-ana), [a teacher](https://aisbooking.montgomedia.es/teacher/demo-hart) ([on the night](https://aisbooking.montgomedia.es/teacher/demo-hart?at=16:09)), [the master list](https://aisbooking.montgomedia.es/office/meetings), [the school office](https://aisbooking.montgomedia.es/office).
 
 **Not built yet:** emailing the links, a password for the office page (until then it holds made-up data only), back-to-back "double" slots for siblings with the same teacher, and more than one evening at a time. While the database is SQLite on the server, the demo resets to its starting state on every deploy.
 
@@ -20,7 +21,7 @@ Try it: [a parent](https://aisbooking.montgomedia.es/book/demo-emma), [a parent 
 
 | Piece | Where | Notes |
 |---|---|---|
-| Web app (Next.js 16, React, Tailwind) | `src/app/` | Home, `/office`, `/book/[token]`, `/teacher/[token]` |
+| Web app (Next.js 16, React, Tailwind) | `src/app/` | Home, `/office`, `/office/meetings`, `/book/[token]`, `/teacher/[token]` |
 | Booking rules | `src/lib/store.ts`, `src/lib/schedule.ts` | Spreadsheet import, the planner, booking and cancelling |
 | Demo school | `src/lib/demo.ts` | Invented names; emails at example.com |
 | Database | `src/lib/db.ts` | MySQL on Hostinger once one is created, otherwise a SQLite file. Tables are created automatically |

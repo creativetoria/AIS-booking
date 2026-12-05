@@ -47,6 +47,14 @@ async function Overview() {
           teacher · {data.pupilCount} pupils · {data.parents.length} parents · {data.teachers.length} teachers ·{" "}
           {data.bookingCount} meetings booked
         </p>
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <Link href="/office/meetings" className="font-medium text-teal-700 underline">
+            See every meeting (master list)
+          </Link>
+          <a href="/office/meetings.csv" className="text-teal-700 underline">
+            Download as a spreadsheet
+          </a>
+        </p>
         <details className="mt-4">
           <summary className="cursor-pointer text-sm font-medium text-teal-700">Change the evening</summary>
           <div className="mt-3">
